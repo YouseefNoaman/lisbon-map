@@ -60,7 +60,7 @@ p{margin:4px 0;color:var(--soft);font-size:15px}a{color:var(--go)}
 </style></head><body>
 <div id="map" role="application" aria-label="Map of Lisbon metro, trains and ferries"></div>
 <div id="ui">
- <div id="top" class="card"><header><h1>Lisbon metro, trains and ferries</h1></header>
+ <div id="top" class="card"><header><h1>Lisbon metro, trains and ferries</h1><button id="dl" hidden>Download</button></header>
   <div id="find"><input id="q" type="search" placeholder="Find a station" aria-label="Find a station" autocomplete="off"><button id="plan">Plan a route</button></div>
   <div id="modes"><button id="m-metro" aria-pressed="true">Metro</button><button id="m-train" aria-pressed="true">Trains</button><button id="m-ferry" aria-pressed="true">Ferries</button><button id="lines">Lines</button></div></div>
  <div id="note" class="card" hidden><div><b>Thu 31 December:</b> 24-hour <a href="https://www.metrolisboa.pt/institucional/2026/12/17/greve-31-de-dezembro/">metro strike</a>, no trains expected. Ferries run a <a href="https://ttsl.pt/avisos/todas-as-ligacoes-fluviais-31-dez-3/">special timetable</a>.</div><button class="x" id="nx" aria-label="Hide notice">×</button></div>
@@ -405,12 +405,27 @@ document.fonts?.ready.then(redraw)
 }
 </script>
 <div id="off" class="card" role="status" hidden><span></span><button class="x" aria-label="Hide message">×</button></div>
-<style>#off{position:absolute;z-index:1001;left:12px;right:12px;bottom:calc(40px + env(safe-area-inset-bottom));max-width:370px;padding:10px 4px 10px 14px;font-size:15px;display:flex;align-items:center;justify-content:space-between}#off[hidden]{display:none}#off .x{margin:0}</style>
+<dialog id="get" aria-labelledby="get-t"><div class="hd"><h2 id="get-t">Use the map offline</h2><button class="x" data-c aria-label="Close">×</button></div>
+<div id="get-ios" hidden><ol><li>Tap <b>Share</b> in the browser.</li><li>Tap <b>Add to Home Screen</b>.</li><li>Open the map once from its new icon while you have internet.</li></ol><p>After that it opens without internet.</p></div>
+<div id="get-app" hidden><button class="act" id="inst">Install app</button><p>Adds the map to this device. It opens without internet.</p></div>
+<div id="get-file" hidden><a class="act" download="Lisbon transit map.html" href="./">Download file (5.6 MB)</a><p>One file. Open it in your browser, no internet needed.</p></div></dialog>
+<style>#dl{height:44px;margin:-6px -6px -4px 0;padding:0 10px;border:0;border-radius:8px;background:none;color:var(--go);font-weight:600;font-size:15px}#dl:hover{background:var(--hov)}#dl[hidden]{display:none}
+#get{width:min(380px,calc(100% - 24px));padding:16px;border:0;border-radius:12px;background:var(--bg);color:var(--ink)}#get::backdrop{background:#0008}#get .hd{display:flex;justify-content:space-between;gap:8px}#get ol{margin:10px 0;padding-left:22px}#get li{padding:4px 0}
+.act{display:flex;align-items:center;justify-content:center;width:100%;height:44px;margin-top:14px;border:0;border-radius:8px;background:var(--go);color:var(--bg);font-weight:600;text-decoration:none}
+#off{position:absolute;z-index:1001;left:12px;right:12px;bottom:calc(40px + env(safe-area-inset-bottom));max-width:370px;padding:10px 4px 10px 14px;font-size:15px;display:flex;align-items:center;justify-content:space-between}#off[hidden]{display:none}#off .x{margin:0}</style>
 <script>{const b=document.getElementById('off'),say=t=>{b.firstElementChild.textContent=t;b.hidden=false}
 b.lastElementChild.onclick=()=>b.hidden=true
 const app=matchMedia('(display-mode:standalone)').matches||navigator.standalone,ios=/iPhone|iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent)
-if(!navigator.serviceWorker)say('This browser cannot save the map for offline use.')
+const g=i=>document.getElementById(i),d=g('get');let ask=null
+g('dl').hidden=app||location.protocol==='file:'
+g('dl').onclick=()=>{g('get-ios').hidden=!ios;g('get-app').hidden=!ask;g('get-file').hidden=ios;b.hidden=true;d.showModal()}
+d.onclick=e=>{if(e.target===d||e.target.closest('[data-c]'))d.close()}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e})
+addEventListener('appinstalled',()=>{ask=null;g('dl').hidden=true})
+g('inst').onclick=async()=>{const a=ask;ask=null;d.close();if(a)await a.prompt()}
+if(location.protocol==='file:'){}
+else if(!navigator.serviceWorker)say('This browser cannot save the map for offline use.')
 else{const had=!!navigator.serviceWorker.controller
  navigator.serviceWorker.register('sw.js').catch(()=>{if(!had)say('The map could not be saved for offline use. Reload the page to try again.')})
- if(!had)navigator.serviceWorker.ready.then(()=>say(app?'Saved. The map now works without internet.':ios?'Tap Share, then Add to Home Screen. Open the map once from its icon while online; after that it works without internet.':'Saved. This page now works without internet. You can also install it from the browser menu.'))}}</script>
+ if(!had)navigator.serviceWorker.ready.then(()=>say(app?'Saved. The map now works without internet.':ios?'To use the map without internet, tap Download at the top.':'Saved. This page now works without internet. To install it, tap Download at the top.'))}}</script>
 </body></html>
